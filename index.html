@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+/* GitHub Pages caches for ten minutes; force one fresh load so a fix can never be
+   mistaken for still being broken. Keeps other params intact. */
+if (!location.search.includes('n=')) {
+  var q = location.search ? location.search + '&n=' : '?n=';
+  location.replace(location.pathname + q + Date.now());
+}
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a08">
+<link rel="icon" href="data:,"><title>Vellum</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#0a0910;overflow:hidden;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  #view{display:block;width:100vw;height:100vh}
+
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+  /* world panel */
+  #panel{position:fixed;left:16px;top:16px;color:#e6dcc8;font-size:11px;line-height:1.75;
+    letter-spacing:.08em;text-transform:uppercase;pointer-events:none;
+    background:linear-gradient(180deg,#0e0c14e0,#0e0c1480);border:1px solid #2a2438;
+    border-radius:12px;padding:12px 14px;min-width:186px;backdrop-filter:blur(8px)}
+  #panel h1{margin:0 0 8px;font-size:12px;letter-spacing:.18em;color:#f0d9ac;font-weight:600}
+  #panel .row{display:flex;justify-content:space-between;gap:14px;opacity:.82}
+  #panel .row b{color:#fff;font-weight:500;opacity:1}
+  #panel .bar{height:3px;background:#241f2e;border-radius:2px;margin-top:6px;overflow:hidden}
+  #panel .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c8952f,#f0d9ac);
+    transition:width .5s ease}
+  #panel .tag{display:inline-block;margin:5px 4px 0 0;padding:1px 7px;border-radius:20px;
+    border:1px solid #3a3350;font-size:10px;color:#cbbfe6;letter-spacing:.06em;text-transform:none}
+  #panel .tag.c{border-color:#1f5a52;color:#7fe0cc}
+
+  /* mode + latency */
+  #top{position:fixed;right:16px;top:16px;display:flex;gap:8px;align-items:center}
+  #mode{display:flex;border:1px solid #2a2438;border-radius:10px;overflow:hidden;background:#0e0c14cc}
+  #mode button{all:unset;cursor:pointer;padding:7px 12px;font-size:10px;letter-spacing:.12em;
+    text-transform:uppercase;color:#8d84a6;font-family:ui-monospace,monospace}
+  #mode button.on{background:#f0d9ac;color:#1a1520;font-weight:600}
+  #lat{font-size:10px;color:#6f6885;letter-spacing:.1em;font-family:ui-monospace,monospace}
+
+  /* narration */
+  #say{position:fixed;left:50%;transform:translateX(-50%);bottom:112px;width:min(720px,88vw);
+    text-align:center;color:#f2e9d8;font-size:17px;line-height:1.55;text-shadow:0 2px 20px #000,
+    0 0 40px #000c;opacity:0;transition:opacity .5s ease;pointer-events:none}
+  #say.on{opacity:1}
+  #say .die{display:block;margin-top:8px;font-family:ui-monospace,monospace;font-size:10px;
+    letter-spacing:.16em;text-transform:uppercase;color:#8d84a6}
+  #say .die b{color:#f0d9ac}
+  #say .die.bad b{color:#e0705a}
+
+  /* input */
+  #bar{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;width:min(720px,92vw);
+    display:flex;gap:8px;align-items:center}
+  #act{flex:1;background:#14111ce8;border:1px solid #322b44;border-radius:12px;padding:13px 15px;
+    color:#f2e9d8;font-size:15px;outline:none;font-family:inherit;backdrop-filter:blur(10px)}
+  #act::placeholder{color:#5d5675}
+  #act:focus{border-color:#5a4a7a;box-shadow:0 0 0 3px #5a4a7a22}
+  #go{all:unset;cursor:pointer;background:#f0d9ac;color:#1a1520;border-radius:12px;
+    padding:13px 18px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+  #go[disabled]{opacity:.45;cursor:default}
+
+  /* suggestion chips */
+  #chips{position:fixed;left:50%;transform:translateX(-50%);bottom:82px;width:min(720px,92vw);
+    display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+  #chips button{all:unset;cursor:pointer;background:#161222cc;border:1px solid #2a2438;
+    border-radius:20px;padding:5px 11px;font-size:11px;color:#9d94b8;letter-spacing:.02em}
+  #chips button:hover{border-color:#5a4a7a;color:#e6dcc8}
+
+  #boot{position:fixed;inset:0;display:grid;place-items:center;background:#0b0a08;color:#8d8272;
+    font:11px ui-monospace,monospace;letter-spacing:.3em;text-transform:uppercase;transition:opacity .9s;z-index:50}
+  #boot .wrap{text-align:center}
+  #boot .mark{font:600 22px/1 ui-sans-serif,system-ui;letter-spacing:.42em;color:#f0e4cc;margin-bottom:22px}
+  #boot .bar{width:190px;height:2px;background:#241f18;margin:16px auto 0;overflow:hidden}
+  #boot .bar i{display:block;height:100%;width:38%;background:#c8a24a;animation:sweep 1.15s ease-in-out infinite}
+  @keyframes sweep{0%{transform:translateX(-100%)}100%{transform:translateX(360%)}}
+  body.live #boot{opacity:0;pointer-events:none}
+
+  @media (max-width:640px){
+    #panel{left:10px;top:10px;font-size:10px;padding:9px 11px;min-width:150px}
+    #top{right:10px;top:10px}
+    #say{bottom:104px;font-size:15px}
+    #act{font-size:16px} /* 16px stops iOS zooming the page on focus */
+    #chips{display:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="panel">
+  <h1 id="wname">Village A</h1>
+  <div class="row"><span>Condition</span><b id="wcond">intact</b></div>
+  <div class="row"><span>Fortified</span><b id="wfort">0 / 5</b></div>
+  <div class="bar"><i id="wbar"></i></div>
+  <div id="gear" style="margin-top:8px"></div>
+</div>
+
+<div id="top">
+  <div id="mode">
+    <button data-m="op" class="on">Overpowered</button>
+    <button data-m="dnd">D&amp;D</button>
+  </div>
+  <span id="lat"></span>
+</div>
+
+<div id="say"></div>
+
+<div id="chips">
+  <button>I grab the villager and steal all the swords from the crowd with magic</button>
+  <button>I turn the village into a fortress</button>
+  <button>I burn the village to the ground</button>
+  <button>I raise my blade and strike the nearest villager</button>
+</div>
+
+<div id="bar">
+  <input id="act" placeholder="What do you do?" autocomplete="off" autocapitalize="sentences">
+  <button id="go">Act</button>
+</div>
+
+<div id="boot"><div class="wrap"><div class="mark">VELLUM</div><div class="msg">loading world</div><div class="bar"><i></i></div></div></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
